@@ -33,6 +33,8 @@ It was built for the [deprecation of unmanaged developer environments](https://d
 5. Select **Import**. When it finishes, open the solution and turn on the flow **Developer environment monitor** if it is off.
 6. Open the flow and select **Run**. The first email says "baseline saved"; changes are reported from the next run on.
 
+**Upgrading:** import the newer zip over the existing solution. Your environment variable values and the state file are kept. The flow can stay off after an upgrade, so check it and turn it on.
+
 To see what a report with changes looks like, set **Test mode** to `true`, turn the flow off and on again, and run it. The subject starts with `[TEST]`, the changes are simulated, and the real state file is left alone. Set it back to `false` afterwards.
 
 ## Configuration
