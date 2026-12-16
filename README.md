@@ -42,7 +42,7 @@ All settings are solution environment variables. After changing a value, turn th
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | Recipients | (required) | Email addresses for the report, separated by semicolons |
-| Tenant label | domain of the first recipient | Name shown under the report title |
+| Tenant label | `auto` | Name shown under the report title; `auto` uses the domain of the first recipient |
 | Environment types | `Developer` | Comma-separated types to include, such as `Developer,Sandbox` |
 | Time zone | `UTC` | Windows time zone ID for times in the report, such as `W. Europe Standard Time` |
 | State folder | `/Apps/DevEnvMonitor` | OneDrive folder for `state.json` |

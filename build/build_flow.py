@@ -21,8 +21,8 @@ PREFIX = "na_DevEnvMonitor_"
 ENV_VARS = [
     ("Recipients", "Recipients", None,
      "Email addresses that receive the report, separated by semicolons."),
-    ("TenantLabel", "Tenant label", "",
-     "Name shown in the report subtitle. Leave empty to use the domain of the first recipient."),
+    ("TenantLabel", "Tenant label", "auto",
+     "Name shown in the report subtitle. auto uses the domain of the first recipient."),
     ("EnvironmentTypes", "Environment types", "Developer",
      "Comma-separated environment types to include, for example Developer or Developer,Sandbox."),
     ("TimeZone", "Time zone", "UTC",
@@ -38,6 +38,10 @@ ENV_VARS = [
 ]
 
 
+assert all(dv is None or dv.strip() for _, _, dv, _ in ENV_VARS), \
+    "Optional environment variables need a non-empty default, or the flow cannot turn on after import"
+
+
 def P(suffix):
     name = next(d for s_, d, _, _ in ENV_VARS if s_ == suffix)
     return f"parameters('{name} ({PREFIX}{suffix})')"
@@ -45,7 +49,7 @@ def P(suffix):
 
 CONFIG = {
     "recipients": f"@{P('Recipients')}",
-    "tenantLabel": f"@if(empty({P('TenantLabel')}), last(split(trim(first(split({P('Recipients')}, ';'))), '@')), {P('TenantLabel')})",
+    "tenantLabel": f"@if(or(empty(trim({P('TenantLabel')})), equals(toLower(trim({P('TenantLabel')})), 'auto')), last(split(trim(first(split({P('Recipients')}, ';'))), '@')), {P('TenantLabel')})",
     "environmentTypes": f"@split(replace({P('EnvironmentTypes')}, ' ', ''), ',')",
     "timeZone": f"@{P('TimeZone')}",
     "stateFolder": f"@{P('StateFolder')}",

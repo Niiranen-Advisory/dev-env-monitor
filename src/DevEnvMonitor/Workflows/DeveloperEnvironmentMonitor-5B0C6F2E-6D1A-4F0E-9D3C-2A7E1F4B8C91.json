@@ -59,11 +59,11 @@
           }
         },
         "Tenant label (na_DevEnvMonitor_TenantLabel)": {
-          "defaultValue": "",
+          "defaultValue": "auto",
           "type": "String",
           "metadata": {
             "schemaName": "na_DevEnvMonitor_TenantLabel",
-            "description": "Name shown in the report subtitle. Leave empty to use the domain of the first recipient."
+            "description": "Name shown in the report subtitle. auto uses the domain of the first recipient."
           }
         },
         "Environment types (na_DevEnvMonitor_EnvironmentTypes)": {
@@ -139,7 +139,7 @@
           "type": "Compose",
           "inputs": {
             "recipients": "@parameters('Recipients (na_DevEnvMonitor_Recipients)')",
-            "tenantLabel": "@if(empty(parameters('Tenant label (na_DevEnvMonitor_TenantLabel)')), last(split(trim(first(split(parameters('Recipients (na_DevEnvMonitor_Recipients)'), ';'))), '@')), parameters('Tenant label (na_DevEnvMonitor_TenantLabel)'))",
+            "tenantLabel": "@if(or(empty(trim(parameters('Tenant label (na_DevEnvMonitor_TenantLabel)'))), equals(toLower(trim(parameters('Tenant label (na_DevEnvMonitor_TenantLabel)'))), 'auto')), last(split(trim(first(split(parameters('Recipients (na_DevEnvMonitor_Recipients)'), ';'))), '@')), parameters('Tenant label (na_DevEnvMonitor_TenantLabel)'))",
             "environmentTypes": "@split(replace(parameters('Environment types (na_DevEnvMonitor_EnvironmentTypes)'), ' ', ''), ',')",
             "timeZone": "@parameters('Time zone (na_DevEnvMonitor_TimeZone)')",
             "stateFolder": "@parameters('State folder (na_DevEnvMonitor_StateFolder)')",

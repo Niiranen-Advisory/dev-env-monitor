@@ -1,6 +1,7 @@
 <environmentvariabledefinition schemaname="na_DevEnvMonitor_TenantLabel">
-  <description default="Name shown in the report subtitle. Leave empty to use the domain of the first recipient.">
-    <label description="Name shown in the report subtitle. Leave empty to use the domain of the first recipient." languagecode="1033" />
+  <defaultvalue>auto</defaultvalue>
+  <description default="Name shown in the report subtitle. auto uses the domain of the first recipient.">
+    <label description="Name shown in the report subtitle. auto uses the domain of the first recipient." languagecode="1033" />
   </description>
   <displayname default="Tenant label">
     <label description="Tenant label" languagecode="1033" />
