@@ -19,10 +19,10 @@ It was built for the [deprecation of unmanaged developer environments](https://d
 
 ## Requirements
 
-- A **Power Platform administrator** account to own the flow. The admin list only returns all environments for administrators.
+- A **Power Platform administrator** account to own the flow. The Power Platform for Admins connector returns every environment only to Power Platform admins; an environment admin sees only their own environments ([connector reference](https://learn.microsoft.com/connectors/powerplatformforadmins/)).
 - An environment with **Dataverse** to import the solution into. Any environment works; the flow reads the whole tenant.
 - **OneDrive for Business** for the flow owner. The flow keeps a small state file there between runs.
-- Four connections, created during import: Power Platform for Admins, Power Platform for Admins V2, Office 365 Outlook and OneDrive for Business. All are standard connectors as far as we know; check your own licensing.
+- Four connections, created during import: Power Platform for Admins, Power Platform for Admins V2, Office 365 Outlook and OneDrive for Business. All four are standard connectors, so no premium Power Automate licence is needed.
 
 ## Install
 
@@ -76,4 +76,4 @@ python3 build/build_flow.py   # regenerates src/DevEnvMonitor
 
 ## About
 
-Made by [Niiranen Advisory](https://niiranenadvisory.com/). Not affiliated with or endorsed by Microsoft. Guide to the developer environment changes: [devenv.niiranenadvisory.com](https://devenv.niiranenadvisory.com/).
+Made by [Niiranen Advisory](https://niiranenadvisory.com/). Licensed under [MIT No Attribution](LICENSE): use, change and share it freely, no credit required. Not affiliated with or endorsed by Microsoft. Guide to the developer environment changes: [devenv.niiranenadvisory.com](https://devenv.niiranenadvisory.com/).
