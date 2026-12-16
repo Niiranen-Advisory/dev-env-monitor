@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Environment lifecycle report</title>
+<!--
+  Environment lifecycle report: email template (Flows on Tap).
+  Email-safe: tables for layout, inline styles only, no SVG, no web fonts, no CSS classes.
+  The flow fills the {{TOKENS}} with replace(). Row and list fragments are below the template.
+  Tokens: LOGO_URL (https://devenv.niiranenadvisory.com/na/brand/na-wordmark-email.png), TENANT, RUN_TIME, ENV_COUNT, RISK_COUNT, CHANGE_COUNT, STATUS_BLOCK, ROWS, CTA_BLOCK, FLOW_NAME
+-->
+</head>
+<body style="margin:0;padding:0;background-color:#eeeeeb;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#eeeeeb;">
+<tr><td align="center" style="padding:24px 12px;">
+
+<table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:640px;background-color:#ffffff;border:1px solid #cfccc3;">
+
+  <!-- Header: title left, N/A logo right -->
+  <tr><td style="padding:22px 28px 16px 28px;border-bottom:3px solid #7a2e1c;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td valign="bottom">
+        <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:30px;font-weight:normal;color:#1a1a18;">Developer environment monitor</h1>
+        <div style="padding-top:4px;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px;line-height:18px;color:#55534d;">Environments in {{TENANT}} &middot; {{RUN_TIME}}</div>
+      </td>
+      <td valign="bottom" align="right" width="150" style="padding-left:16px;"><a href="https://niiranenadvisory.com/" style="text-decoration:none;"><img src="{{LOGO_URL}}" width="150" height="20" alt="Niiranen Advisory" style="display:block;border:0;width:150px;height:auto;"></a></td>
+    </tr></table>
+  </td></tr>
+
+  <!-- Counts -->
+  <tr><td style="padding:18px 28px 4px 28px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td width="33%" style="padding:10px 12px;background-color:#f6f5f2;border-top:1px solid #1a1a18;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;">
+        <div style="font-size:24px;line-height:28px;color:#1a1a18;font-weight:bold;">{{ENV_COUNT}}</div>
+        <div style="font-size:12px;line-height:16px;color:#55534d;">environments checked</div></td>
+      <td width="8">&nbsp;</td>
+      <td width="33%" style="padding:10px 12px;background-color:#f6f5f2;border-top:1px solid #1a1a18;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;">
+        <div style="font-size:24px;line-height:28px;color:#b3261e;font-weight:bold;">{{RISK_COUNT}}</div>
+        <div style="font-size:12px;line-height:16px;color:#55534d;">at risk of deletion</div></td>
+      <td width="8">&nbsp;</td>
+      <td width="33%" style="padding:10px 12px;background-color:#f6f5f2;border-top:1px solid #1a1a18;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;">
+        <div style="font-size:24px;line-height:28px;color:#7a2e1c;font-weight:bold;">{{CHANGE_COUNT}}</div>
+        <div style="font-size:12px;line-height:16px;color:#55534d;">changes since last run</div></td>
+    </tr></table>
+  </td></tr>
+
+  <!-- Status: changes list or "no changes" (fragment) -->
+  <tr><td style="padding:16px 28px 4px 28px;">{{STATUS_BLOCK}}</td></tr>
+
+  <!-- Environment table -->
+  <tr><td style="padding:14px 28px 8px 28px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px;line-height:18px;color:#1a1a18;">
+      <tr>
+        <th align="left" style="padding:6px 8px 6px 0;border-bottom:2px solid #1a1a18;font-size:11px;text-transform:uppercase;letter-spacing:0.04em;color:#55534d;">Environment</th>
+        <th align="left" style="padding:6px 8px;border-bottom:2px solid #1a1a18;font-size:11px;text-transform:uppercase;letter-spacing:0.04em;color:#55534d;">State</th>
+        <th align="left" style="padding:6px 8px;border-bottom:2px solid #1a1a18;font-size:11px;text-transform:uppercase;letter-spacing:0.04em;color:#55534d;">Last activity</th>
+        <th align="left" style="padding:6px 0 6px 8px;border-bottom:2px solid #1a1a18;font-size:11px;text-transform:uppercase;letter-spacing:0.04em;color:#55534d;">What happens next</th>
+      </tr>
+      {{ROWS}}
+    </table>
+  </td></tr>
+
+  <!-- CTA (fragment; empty string when no unmanaged developer environments) -->
+  <tr><td style="padding:18px 28px 6px 28px;">{{CTA_BLOCK}}</td></tr>
+
+  <!-- Footer -->
+  <tr><td style="padding:18px 28px 24px 28px;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:11px;line-height:16px;color:#55534d;">
+    &#8599; opens the environment in the Power Platform admin center. Last activity is the date shown there. Product dates show the latest Power Automate, Power Apps or Copilot Studio use; overall activity can include Dataverse background work.
+    Data: Power Platform for Admins connectors. Flow: {{FLOW_NAME}}.<br>
+    Template by <a href="https://niiranenadvisory.com/" style="color:#7a2e1c;">Niiranen Advisory</a>.
+  </td></tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+
+<!-- ===================== FRAGMENTS (not part of the email shell) =====================
+
+STATUS_BLOCK, no changes:
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:10px 14px;background-color:#f3f7f3;border:1px solid #b9cdbb;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;color:#1a1a18;">No changes since the last run.</td></tr></table>
+
+STATUS_BLOCK, changes (one <li> per change):
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:10px 14px;background-color:#fbf1ee;border:1px solid #e3b5ab;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;color:#1a1a18;"><strong>Changes since the last run</strong><ul style="margin:6px 0 0 0;padding-left:18px;">{{ITEMS}}</ul></td></tr></table>
+
+ROW (one per environment; NOTE_COLOR #b3261e when at risk, else #1a1a18):
+<tr>
+  <td valign="top" style="padding:9px 8px 9px 0;border-bottom:1px solid #cfccc3;"><strong>{{NAME}}</strong>&nbsp;<a href="https://admin.powerplatform.microsoft.com/manage/environments/environment/{{ENV_ID}}/hub" title="Open in Power Platform admin center" style="display:inline-block;padding:0 4px;border:1px solid #cfccc3;font-size:11px;line-height:15px;color:#7a2e1c;text-decoration:none;">&#8599;</a><br><span style="font-size:12px;color:#55534d;">{{TYPE}} · {{MANAGED}}</span></td>
+  <td valign="top" style="padding:9px 8px;border-bottom:1px solid #cfccc3;">{{STATE}}</td>
+  <td valign="top" style="padding:9px 8px;border-bottom:1px solid #cfccc3;">{{LAST_ACTIVITY}}<br><span style="font-size:12px;color:#55534d;">{{PRODUCT_ACTIVITY}}</span></td>
+  <td valign="top" style="padding:9px 0 9px 8px;border-bottom:1px solid #cfccc3;color:{{NOTE_COLOR}};">{{NEXT}}</td>
+</tr>
+
+CTA_BLOCK:
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#0b0b0b;"><tr><td style="padding:20px 22px;">
+  <div style="font-family:Georgia,'Times New Roman',serif;font-size:19px;line-height:25px;color:#ffffff;">Unmanaged developer environments are being switched off</div>
+  <div style="padding-top:6px;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px;line-height:19px;color:#a8a29a;">Suspended from 15 Dec 2026, deleted from 15 Jan 2027. The Trigger activity button won't save them. How to find yours and decide what to keep.</div>
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:14px;"><tr><td bgcolor="#d06a4e" style="background-color:#d06a4e;">
+    <a href="https://devenv.niiranenadvisory.com/?utm_source=flow&amp;utm_medium=email&amp;utm_campaign=env-lifecycle-report" style="display:inline-block;padding:10px 18px;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;font-weight:bold;color:#0b0b0b;text-decoration:none;">Read the guide &rarr;</a>
+  </td></tr></table>
+</td></tr></table>
+-->

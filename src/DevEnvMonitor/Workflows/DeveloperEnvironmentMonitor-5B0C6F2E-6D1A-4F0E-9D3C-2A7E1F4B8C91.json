@@ -1,0 +1,1284 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_powerplatformforadmins": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "na_DevEnvMonitor_PPAdmin"
+        },
+        "api": {
+          "name": "shared_powerplatformforadmins"
+        }
+      },
+      "shared_powerplatformadminv2": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "na_DevEnvMonitor_PPAdminV2"
+        },
+        "api": {
+          "name": "shared_powerplatformadminv2"
+        }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "na_DevEnvMonitor_Outlook"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      },
+      "shared_onedriveforbusiness": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "na_DevEnvMonitor_OneDrive"
+        },
+        "api": {
+          "name": "shared_onedriveforbusiness"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Recipients (na_DevEnvMonitor_Recipients)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "na_DevEnvMonitor_Recipients",
+            "description": "Email addresses that receive the report, separated by semicolons."
+          }
+        },
+        "Tenant label (na_DevEnvMonitor_TenantLabel)": {
+          "defaultValue": "",
+          "type": "String",
+          "metadata": {
+            "schemaName": "na_DevEnvMonitor_TenantLabel",
+            "description": "Name shown in the report subtitle. Leave empty to use the domain of the first recipient."
+          }
+        },
+        "Environment types (na_DevEnvMonitor_EnvironmentTypes)": {
+          "defaultValue": "Developer",
+          "type": "String",
+          "metadata": {
+            "schemaName": "na_DevEnvMonitor_EnvironmentTypes",
+            "description": "Comma-separated environment types to include, for example Developer or Developer,Sandbox."
+          }
+        },
+        "Time zone (na_DevEnvMonitor_TimeZone)": {
+          "defaultValue": "UTC",
+          "type": "String",
+          "metadata": {
+            "schemaName": "na_DevEnvMonitor_TimeZone",
+            "description": "Windows time zone ID for times shown in the report, for example W. Europe Standard Time or FLE Standard Time."
+          }
+        },
+        "State folder (na_DevEnvMonitor_StateFolder)": {
+          "defaultValue": "/Apps/DevEnvMonitor",
+          "type": "String",
+          "metadata": {
+            "schemaName": "na_DevEnvMonitor_StateFolder",
+            "description": "OneDrive folder of the flow owner where the flow keeps state.json between runs."
+          }
+        },
+        "Managed warning days (na_DevEnvMonitor_ManagedWarnDays)": {
+          "defaultValue": "45",
+          "type": "String",
+          "metadata": {
+            "schemaName": "na_DevEnvMonitor_ManagedWarnDays",
+            "description": "Days of inactivity after which a managed developer environment is shown as at risk (disabled at 60)."
+          }
+        },
+        "Show guide link (na_DevEnvMonitor_ShowGuideLink)": {
+          "defaultValue": "true",
+          "type": "String",
+          "metadata": {
+            "schemaName": "na_DevEnvMonitor_ShowGuideLink",
+            "description": "true or false: show the panel linking to the guide on unmanaged developer environments."
+          }
+        },
+        "Test mode (na_DevEnvMonitor_TestMode)": {
+          "defaultValue": "false",
+          "type": "String",
+          "metadata": {
+            "schemaName": "na_DevEnvMonitor_TestMode",
+            "description": "true or false: simulate changes against the saved state and write state-test.json instead of state.json."
+          }
+        }
+      },
+      "description": "Developer environment monitor: daily email on developer environments (state, last activity, lifecycle operations, changes since the last run). State in the owner's OneDrive. Source: github.com/Niiranen-Advisory/dev-env-monitor",
+      "triggers": {
+        "Daily": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "timeZone": "UTC",
+            "schedule": {
+              "hours": [
+                "6"
+              ],
+              "minutes": [
+                0
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "Config": {
+          "type": "Compose",
+          "inputs": {
+            "recipients": "@parameters('Recipients (na_DevEnvMonitor_Recipients)')",
+            "tenantLabel": "@if(empty(parameters('Tenant label (na_DevEnvMonitor_TenantLabel)')), last(split(trim(first(split(parameters('Recipients (na_DevEnvMonitor_Recipients)'), ';'))), '@')), parameters('Tenant label (na_DevEnvMonitor_TenantLabel)'))",
+            "environmentTypes": "@split(replace(parameters('Environment types (na_DevEnvMonitor_EnvironmentTypes)'), ' ', ''), ',')",
+            "timeZone": "@parameters('Time zone (na_DevEnvMonitor_TimeZone)')",
+            "stateFolder": "@parameters('State folder (na_DevEnvMonitor_StateFolder)')",
+            "stateFile": "state.json",
+            "logoUrl": "https://devenv.niiranenadvisory.com/na/brand/na-wordmark-email.png",
+            "deletionDate": "2027-01-15T00:00:00Z",
+            "managedWarnDays": "@int(parameters('Managed warning days (na_DevEnvMonitor_ManagedWarnDays)'))",
+            "showGuideLink": "@equals(toLower(trim(parameters('Show guide link (na_DevEnvMonitor_ShowGuideLink)'))), 'true')",
+            "testMode": "@equals(toLower(trim(parameters('Test mode (na_DevEnvMonitor_TestMode)'))), 'true')",
+            "flowName": "Developer environment monitor"
+          }
+        },
+        "Tpl_Shell": {
+          "type": "Compose",
+          "inputs": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta name=\"color-scheme\" content=\"light\">\n<title>Environment lifecycle report</title>\n</head>\n<body style=\"margin:0;padding:0;background-color:#eeeeeb;\">\n<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#eeeeeb;\">\n<tr><td align=\"center\" style=\"padding:24px 12px;\">\n<table role=\"presentation\" width=\"640\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"width:100%;max-width:640px;background-color:#ffffff;border:1px solid #cfccc3;\">\n  <tr><td style=\"padding:22px 28px 16px 28px;border-bottom:3px solid #7a2e1c;\">\n    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"><tr>\n      <td valign=\"bottom\">\n        <h1 style=\"margin:0;font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:30px;font-weight:normal;color:#1a1a18;\">Developer environment monitor</h1>\n        <div style=\"padding-top:4px;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px;line-height:18px;color:#55534d;\">Environments in {{TENANT}} &middot; {{RUN_TIME}}</div>\n      </td>\n      <td valign=\"bottom\" align=\"right\" width=\"150\" style=\"padding-left:16px;\"><a href=\"https://niiranenadvisory.com/\" style=\"text-decoration:none;\"><img src=\"{{LOGO_URL}}\" width=\"150\" height=\"20\" alt=\"Niiranen Advisory\" style=\"display:block;border:0;width:150px;height:auto;\"></a></td>\n    </tr></table>\n  </td></tr>\n  <tr><td style=\"padding:18px 28px 4px 28px;\">\n    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"><tr>\n      <td width=\"33%\" style=\"padding:10px 12px;background-color:#f6f5f2;border-top:1px solid #1a1a18;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;\">\n        <div style=\"font-size:24px;line-height:28px;color:#1a1a18;font-weight:bold;\">{{ENV_COUNT}}</div>\n        <div style=\"font-size:12px;line-height:16px;color:#55534d;\">environments checked</div></td>\n      <td width=\"8\">&nbsp;</td>\n      <td width=\"33%\" style=\"padding:10px 12px;background-color:#f6f5f2;border-top:1px solid #1a1a18;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;\">\n        <div style=\"font-size:24px;line-height:28px;color:#b3261e;font-weight:bold;\">{{RISK_COUNT}}</div>\n        <div style=\"font-size:12px;line-height:16px;color:#55534d;\">at risk of deletion</div></td>\n      <td width=\"8\">&nbsp;</td>\n      <td width=\"33%\" style=\"padding:10px 12px;background-color:#f6f5f2;border-top:1px solid #1a1a18;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;\">\n        <div style=\"font-size:24px;line-height:28px;color:#7a2e1c;font-weight:bold;\">{{CHANGE_COUNT}}</div>\n        <div style=\"font-size:12px;line-height:16px;color:#55534d;\">changes since last run</div></td>\n    </tr></table>\n  </td></tr>\n  <tr><td style=\"padding:16px 28px 4px 28px;\">{{STATUS_BLOCK}}</td></tr>\n  <tr><td style=\"padding:14px 28px 8px 28px;\">\n    <table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"border-collapse:collapse;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px;line-height:18px;color:#1a1a18;\">\n      <tr>\n        <th align=\"left\" style=\"padding:6px 8px 6px 0;border-bottom:2px solid #1a1a18;font-size:11px;text-transform:uppercase;letter-spacing:0.04em;color:#55534d;\">Environment</th>\n        <th align=\"left\" style=\"padding:6px 8px;border-bottom:2px solid #1a1a18;font-size:11px;text-transform:uppercase;letter-spacing:0.04em;color:#55534d;\">State</th>\n        <th align=\"left\" style=\"padding:6px 8px;border-bottom:2px solid #1a1a18;font-size:11px;text-transform:uppercase;letter-spacing:0.04em;color:#55534d;\">Last activity</th>\n        <th align=\"left\" style=\"padding:6px 0 6px 8px;border-bottom:2px solid #1a1a18;font-size:11px;text-transform:uppercase;letter-spacing:0.04em;color:#55534d;\">What happens next</th>\n      </tr>\n      {{ROWS}}\n    </table>\n  </td></tr>\n  <tr><td style=\"padding:18px 28px 6px 28px;\">{{CTA_BLOCK}}</td></tr>\n  <tr><td style=\"padding:18px 28px 24px 28px;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:11px;line-height:16px;color:#55534d;\">\n    &#8599; opens the environment in the Power Platform admin center. Last activity is the date shown there. Product dates show the latest Power Automate, Power Apps or Copilot Studio use; overall activity can include Dataverse background work.\n    Data: Power Platform for Admins connectors. Flow: {{FLOW_NAME}}.<br>\n    Template by <a href=\"https://niiranenadvisory.com/\" style=\"color:#7a2e1c;\">Niiranen Advisory</a>.\n  </td></tr>\n</table>\n</td></tr>\n</table>\n</body>\n</html>",
+          "runAfter": {
+            "Config": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Tpl_Row": {
+          "type": "Compose",
+          "inputs": "<tr>\n  <td valign=\"top\" style=\"padding:9px 8px 9px 0;border-bottom:1px solid #cfccc3;\"><strong>{{NAME}}</strong>&nbsp;<a href=\"https://admin.powerplatform.microsoft.com/manage/environments/environment/{{ENV_ID}}/hub\" title=\"Open in Power Platform admin center\" style=\"display:inline-block;padding:0 4px;border:1px solid #cfccc3;font-size:11px;line-height:15px;color:#7a2e1c;text-decoration:none;\">&#8599;</a><br><span style=\"font-size:12px;color:#55534d;\">{{TYPE}} · {{MANAGED}}</span></td>\n  <td valign=\"top\" style=\"padding:9px 8px;border-bottom:1px solid #cfccc3;\">{{STATE}}</td>\n  <td valign=\"top\" style=\"padding:9px 8px;border-bottom:1px solid #cfccc3;\">{{LAST_ACTIVITY}}<br><span style=\"font-size:12px;color:#55534d;\">{{PRODUCT_ACTIVITY}}</span></td>\n  <td valign=\"top\" style=\"padding:9px 0 9px 8px;border-bottom:1px solid #cfccc3;color:{{NOTE_COLOR}};\">{{NEXT}}</td>\n</tr>",
+          "runAfter": {
+            "Tpl_Shell": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Tpl_CTA": {
+          "type": "Compose",
+          "inputs": "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"background-color:#0b0b0b;\"><tr><td style=\"padding:20px 22px;\">\n  <div style=\"font-family:Georgia,'Times New Roman',serif;font-size:19px;line-height:25px;color:#ffffff;\">Unmanaged developer environments are being switched off</div>\n  <div style=\"padding-top:6px;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13px;line-height:19px;color:#a8a29a;\">Suspended from 15 Dec 2026, deleted from 15 Jan 2027. The Trigger activity button won't save them. How to find yours and decide what to keep.</div>\n  <table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin-top:14px;\"><tr><td bgcolor=\"#d06a4e\" style=\"background-color:#d06a4e;\">\n    <a href=\"https://devenv.niiranenadvisory.com/?utm_source=flow&amp;utm_medium=email&amp;utm_campaign=env-lifecycle-report\" style=\"display:inline-block;padding:10px 18px;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;font-weight:bold;color:#0b0b0b;text-decoration:none;\">Read the guide &rarr;</a>\n  </td></tr></table>\n</td></tr></table>",
+          "runAfter": {
+            "Tpl_Row": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Tpl_OK": {
+          "type": "Compose",
+          "inputs": "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"><tr><td style=\"padding:10px 14px;background-color:#f3f7f3;border:1px solid #b9cdbb;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;color:#1a1a18;\">No changes since the last run.{{ITEMS}}</td></tr></table>",
+          "runAfter": {
+            "Tpl_CTA": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Tpl_First": {
+          "type": "Compose",
+          "inputs": "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"><tr><td style=\"padding:10px 14px;background-color:#f6f5f2;border:1px solid #cfccc3;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;color:#1a1a18;\">First run: baseline saved to OneDrive. Changes are reported from the next run.{{ITEMS}}</td></tr></table>",
+          "runAfter": {
+            "Tpl_OK": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Tpl_Changes": {
+          "type": "Compose",
+          "inputs": "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\"><tr><td style=\"padding:10px 14px;background-color:#fbf1ee;border:1px solid #e3b5ab;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;color:#1a1a18;\"><strong>Changes since the last run</strong><ul style=\"margin:6px 0 0 0;padding-left:18px;\">{{ITEMS}}</ul></td></tr></table>",
+          "runAfter": {
+            "Tpl_First": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Init_RunStart": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "RunStart",
+                "type": "string",
+                "value": "@utcNow()"
+              }
+            ]
+          },
+          "runAfter": {
+            "Tpl_Changes": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Init_StateIn": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "StateIn",
+                "type": "object",
+                "value": {
+                  "schema": "",
+                  "run": "",
+                  "env": []
+                }
+              }
+            ]
+          },
+          "runAfter": {
+            "Init_RunStart": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Init_FirstRun": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "FirstRun",
+                "type": "boolean",
+                "value": true
+              }
+            ]
+          },
+          "runAfter": {
+            "Init_StateIn": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Init_Envs": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Envs",
+                "type": "array",
+                "value": []
+              }
+            ]
+          },
+          "runAfter": {
+            "Init_FirstRun": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Init_SkipToken": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "SkipToken",
+                "type": "string",
+                "value": ""
+              }
+            ]
+          },
+          "runAfter": {
+            "Init_Envs": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Init_Rows": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Rows",
+                "type": "array",
+                "value": []
+              }
+            ]
+          },
+          "runAfter": {
+            "Init_SkipToken": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Init_Alerts": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Alerts",
+                "type": "array",
+                "value": []
+              }
+            ]
+          },
+          "runAfter": {
+            "Init_Rows": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Init_Info": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Info",
+                "type": "array",
+                "value": []
+              }
+            ]
+          },
+          "runAfter": {
+            "Init_Alerts": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Init_StateParts": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "StateParts",
+                "type": "array",
+                "value": []
+              }
+            ]
+          },
+          "runAfter": {
+            "Init_Info": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Init_RiskCount": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "RiskCount",
+                "type": "integer",
+                "value": 0
+              }
+            ]
+          },
+          "runAfter": {
+            "Init_StateParts": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Init_UnmanagedCount": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "UnmanagedCount",
+                "type": "integer",
+                "value": 0
+              }
+            ]
+          },
+          "runAfter": {
+            "Init_RiskCount": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Read_Previous_State": {
+          "type": "Scope",
+          "actions": {
+            "Read_State": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness",
+                  "connectionName": "shared_onedriveforbusiness",
+                  "operationId": "GetFileContentByPath"
+                },
+                "parameters": {
+                  "path": "@concat(outputs('Config')?['stateFolder'],'/',outputs('Config')?['stateFile'])",
+                  "inferContentType": false
+                }
+              }
+            },
+            "Parse_State": {
+              "type": "Compose",
+              "inputs": "@json(if(contains(string(body('Read_State')),'$content'), base64ToString(body('Read_State')?['$content']), string(body('Read_State'))))",
+              "runAfter": {
+                "Read_State": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "If_Schema_OK": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@outputs('Parse_State')?['schema']",
+                  "devenv-monitor/1"
+                ]
+              },
+              "actions": {
+                "Set_StateIn": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "StateIn",
+                    "value": "@outputs('Parse_State')"
+                  }
+                },
+                "Set_FirstRun_False": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "FirstRun",
+                    "value": false
+                  },
+                  "runAfter": {
+                    "Set_StateIn": [
+                      "Succeeded"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "Parse_State": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "runAfter": {
+            "Init_UnmanagedCount": [
+              "Succeeded"
+            ]
+          }
+        },
+        "If_Test_Mode": {
+          "type": "If",
+          "runAfter": {
+            "Read_Previous_State": [
+              "Succeeded",
+              "Failed",
+              "Skipped",
+              "TimedOut"
+            ]
+          },
+          "expression": {
+            "and": [
+              {
+                "equals": [
+                  "@outputs('Config')?['testMode']",
+                  true
+                ]
+              },
+              {
+                "equals": [
+                  "@variables('FirstRun')",
+                  false
+                ]
+              }
+            ]
+          },
+          "actions": {
+            "Simulated_State": {
+              "type": "Compose",
+              "inputs": "@setProperty(setProperty(variables('StateIn'), 'run', addDays(variables('StateIn')?['run'], -30)), 'env', union(createArray(setProperty(setProperty(first(variables('StateIn')?['env']), 's', 'Disabled'), 'dx', sub(first(variables('StateIn')?['env'])?['dx'], 1))), skip(variables('StateIn')?['env'], 1), createArray(json('{\"id\":\"00000000-0000-0000-0000-000000000000\",\"n\":\"Simulated deleted environment\",\"t\":\"Developer\",\"m\":0,\"s\":\"Enabled\",\"r\":\"NotSpecified\",\"ns\":\"NotSpecified\",\"dx\":14,\"la\":\"2026-11-01\",\"gone\":null}'))))"
+            },
+            "Set_Simulated_State": {
+              "type": "SetVariable",
+              "inputs": {
+                "name": "StateIn",
+                "value": "@outputs('Simulated_State')"
+              },
+              "runAfter": {
+                "Simulated_State": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "else": {
+            "actions": {}
+          }
+        },
+        "Main": {
+          "type": "Scope",
+          "actions": {
+            "List_All_Pages": {
+              "type": "Until",
+              "expression": "@empty(variables('SkipToken'))",
+              "limit": {
+                "count": 50,
+                "timeout": "PT30M"
+              },
+              "actions": {
+                "If_First_Page": {
+                  "type": "If",
+                  "expression": {
+                    "equals": [
+                      "@empty(variables('SkipToken'))",
+                      true
+                    ]
+                  },
+                  "actions": {
+                    "List_First": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_powerplatformforadmins",
+                          "connectionName": "shared_powerplatformforadmins",
+                          "operationId": "Get-AdminEnvironment"
+                        },
+                        "parameters": {
+                          "$expand": "properties/lastActivity",
+                          "api-version": "2021-04-01"
+                        }
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {
+                      "List_Next": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_powerplatformforadmins",
+                            "connectionName": "shared_powerplatformforadmins",
+                            "operationId": "Get-AdminEnvironment"
+                          },
+                          "parameters": {
+                            "$expand": "properties/lastActivity",
+                            "api-version": "2021-04-01",
+                            "$skiptoken": "@variables('SkipToken')"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "Page": {
+                  "type": "Compose",
+                  "inputs": "@coalesce(body('List_First'), body('List_Next'))",
+                  "runAfter": {
+                    "If_First_Page": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Filter_Types": {
+                  "type": "Query",
+                  "inputs": {
+                    "from": "@coalesce(outputs('Page')?['value'], json('[]'))",
+                    "where": "@contains(outputs('Config')?['environmentTypes'], item()?['properties']?['environmentSku'])"
+                  },
+                  "runAfter": {
+                    "Page": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Merge_Envs": {
+                  "type": "Compose",
+                  "inputs": "@union(variables('Envs'), body('Filter_Types'))",
+                  "runAfter": {
+                    "Filter_Types": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Set_Envs": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "Envs",
+                    "value": "@outputs('Merge_Envs')"
+                  },
+                  "runAfter": {
+                    "Merge_Envs": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Set_SkipToken": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "SkipToken",
+                    "value": "@if(empty(outputs('Page')?['nextLink']), '', decodeUriComponent(first(split(last(split(outputs('Page')?['nextLink'], '%24skiptoken=')), '&'))))"
+                  },
+                  "runAfter": {
+                    "Set_Envs": [
+                      "Succeeded"
+                    ]
+                  }
+                }
+              }
+            },
+            "With_Activity": {
+              "type": "Query",
+              "inputs": {
+                "from": "@variables('Envs')",
+                "where": "@not(empty(item()?['properties']?['lastActivity']))"
+              },
+              "runAfter": {
+                "List_All_Pages": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "If_Activity_Missing": {
+              "type": "If",
+              "expression": {
+                "and": [
+                  {
+                    "greater": [
+                      "@length(variables('Envs'))",
+                      0
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@length(body('With_Activity'))",
+                      0
+                    ]
+                  }
+                ]
+              },
+              "actions": {
+                "Info_Activity_Missing": {
+                  "type": "AppendToArrayVariable",
+                  "inputs": {
+                    "name": "Info",
+                    "value": "<li>Last activity was missing from the admin API response. Microsoft may have changed the undocumented field this report relies on.</li>"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "With_Activity": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Each_Environment": {
+              "type": "Foreach",
+              "foreach": "@variables('Envs')",
+              "actions": {
+                "Get_Operations": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_powerplatformadminv2",
+                      "connectionName": "shared_powerplatformadminv2",
+                      "operationId": "GetOperationsForEnvironment"
+                    },
+                    "parameters": {
+                      "environmentId": "@items('Each_Environment')?['name']",
+                      "limit": "5",
+                      "api-version": "2024-10-01"
+                    }
+                  }
+                },
+                "Ops": {
+                  "type": "Compose",
+                  "runAfter": {
+                    "Get_Operations": [
+                      "Succeeded",
+                      "Failed"
+                    ]
+                  },
+                  "inputs": "@coalesce(body('Get_Operations')?['collection'], json('[]'))"
+                },
+                "Prev_Match": {
+                  "type": "Query",
+                  "inputs": {
+                    "from": "@coalesce(variables('StateIn')?['env'], json('[]'))",
+                    "where": "@equals(item()?['id'], items('Each_Environment')?['name'])"
+                  },
+                  "runAfter": {
+                    "Ops": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "New_Ops": {
+                  "type": "Query",
+                  "inputs": {
+                    "from": "@outputs('Ops')",
+                    "where": "@if(variables('FirstRun'), false, greater(ticks(item()?['startTime']), ticks(variables('StateIn')?['run'])))"
+                  },
+                  "runAfter": {
+                    "Prev_Match": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "New_Op_Names": {
+                  "type": "Select",
+                  "inputs": {
+                    "from": "@body('New_Ops')",
+                    "select": "@concat(string(item()?['name']), ' by ', string(item()?['requestedBy']?['displayName']), ' (', string(item()?['status']), ')')"
+                  },
+                  "runAfter": {
+                    "New_Ops": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Cur": {
+                  "type": "Compose",
+                  "inputs": {
+                    "id": "@items('Each_Environment')?['name']",
+                    "n": "@items('Each_Environment')?['properties']?['displayName']",
+                    "t": "@items('Each_Environment')?['properties']?['environmentSku']",
+                    "m": "@if(equals(items('Each_Environment')?['properties']?['governanceConfiguration']?['protectionLevel'],'Standard'),1,0)",
+                    "s": "@string(items('Each_Environment')?['properties']?['states']?['runtime']?['id'])",
+                    "r": "@string(items('Each_Environment')?['properties']?['states']?['runtime']?['runtimeReasonCode'])",
+                    "ns": "@string(items('Each_Environment')?['properties']?['notificationMetadata']?['state'])",
+                    "dx": "@length(coalesce(items('Each_Environment')?['properties']?['lifecycleOperationsEnforcement']?['disallowedOperations'], json('[]')))",
+                    "la": "@if(empty(items('Each_Environment')?['properties']?['lastActivity']?['lastActivity']?['lastActivityTime']), '', formatDateTime(items('Each_Environment')?['properties']?['lastActivity']?['lastActivity']?['lastActivityTime'], 'yyyy-MM-dd'))",
+                    "gone": null
+                  },
+                  "runAfter": {
+                    "New_Op_Names": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Prev": {
+                  "type": "Compose",
+                  "inputs": "@first(body('Prev_Match'))",
+                  "runAfter": {
+                    "Cur": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Changes": {
+                  "type": "Compose",
+                  "inputs": "@if(variables('FirstRun'), '', if(equals(outputs('Prev'), null), 'new developer environment; ', concat(if(equals(string(outputs('Prev')?['s']), string(outputs('Cur')?['s'])), '', concat('state ', string(outputs('Prev')?['s']), ' → ', string(outputs('Cur')?['s']), '; ')), if(equals(string(outputs('Prev')?['r']), string(outputs('Cur')?['r'])), '', concat('reason ', string(outputs('Prev')?['r']), ' → ', string(outputs('Cur')?['r']), '; ')), if(equals(string(outputs('Prev')?['ns']), string(outputs('Cur')?['ns'])), '', concat('notification state ', string(outputs('Prev')?['ns']), ' → ', string(outputs('Cur')?['ns']), '; ')), if(equals(string(outputs('Prev')?['dx']), string(outputs('Cur')?['dx'])), '', concat('blocked operations ', string(outputs('Prev')?['dx']), ' → ', string(outputs('Cur')?['dx']), '; ')), if(equals(string(outputs('Prev')?['m']), string(outputs('Cur')?['m'])), '', concat('managed ', string(outputs('Prev')?['m']), ' → ', string(outputs('Cur')?['m']), '; ')), if(equals(string(outputs('Prev')?['t']), string(outputs('Cur')?['t'])), '', concat('type ', string(outputs('Prev')?['t']), ' → ', string(outputs('Cur')?['t']), '; ')), if(equals(length(body('New_Ops')), 0), '', concat('lifecycle operation: ', join(body('New_Op_Names'), ', '), '; ')))))",
+                  "runAfter": {
+                    "Prev": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "If_Changed": {
+                  "type": "If",
+                  "expression": {
+                    "not": {
+                      "equals": [
+                        "@outputs('Changes')",
+                        ""
+                      ]
+                    }
+                  },
+                  "actions": {
+                    "Append_Alert": {
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "Alerts",
+                        "value": "@concat('<li><strong>', replace(replace(replace(string(outputs('Cur')?['n']),'&','&amp;'),'<','&lt;'),'>','&gt;'), '</strong>: ', replace(replace(replace(string(if(endsWith(outputs('Changes'), '; '), substring(outputs('Changes'), 0, sub(length(outputs('Changes')), 2)), outputs('Changes'))),'&','&amp;'),'<','&lt;'),'>','&gt;'), '</li>')"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "runAfter": {
+                    "Changes": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Append_State": {
+                  "type": "AppendToArrayVariable",
+                  "inputs": {
+                    "name": "StateParts",
+                    "value": "@string(outputs('Cur'))"
+                  },
+                  "runAfter": {
+                    "If_Changed": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Calc": {
+                  "type": "Compose",
+                  "inputs": {
+                    "developer": "@equals(outputs('Cur')?['t'], 'Developer')",
+                    "unmanaged": "@and(equals(outputs('Cur')?['t'], 'Developer'), equals(outputs('Cur')?['m'], 0))",
+                    "enabled": "@equals(outputs('Cur')?['s'], 'Enabled')",
+                    "daysToDeletion": "@div(sub(ticks(outputs('Config')?['deletionDate']), ticks(variables('RunStart'))), 864000000000)",
+                    "daysInactive": "@if(empty(outputs('Cur')?['la']), -1, div(sub(ticks(variables('RunStart')), ticks(outputs('Cur')?['la'])), 864000000000))"
+                  },
+                  "runAfter": {
+                    "Append_State": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "At_Risk": {
+                  "type": "Compose",
+                  "inputs": "@or(not(outputs('Calc')?['enabled']), outputs('Calc')?['unmanaged'], and(outputs('Calc')?['developer'], greaterOrEquals(outputs('Calc')?['daysInactive'], outputs('Config')?['managedWarnDays'])))",
+                  "runAfter": {
+                    "Calc": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Next_Text": {
+                  "type": "Compose",
+                  "inputs": "@if(not(outputs('Calc')?['enabled']), concat('State: ', outputs('Cur')?['s'], if(equals(outputs('Cur')?['r'],'NotSpecified'), '', concat(' (', outputs('Cur')?['r'], ')'))), if(outputs('Calc')?['unmanaged'], if(greater(outputs('Calc')?['daysToDeletion'], 0), concat('Deleted from ', formatDateTime(outputs('Config')?['deletionDate'],'d MMM yyyy'), ' · ', string(outputs('Calc')?['daysToDeletion']), ' days'), 'Deletion phase has started'), if(not(outputs('Calc')?['developer']), '-', if(greaterOrEquals(outputs('Calc')?['daysInactive'], outputs('Config')?['managedWarnDays']), concat('Inactive ', string(outputs('Calc')?['daysInactive']), ' days · disabled at 60'), 'Kept while active (60-day rule)'))))",
+                  "runAfter": {
+                    "At_Risk": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "If_At_Risk": {
+                  "type": "If",
+                  "expression": {
+                    "equals": [
+                      "@outputs('At_Risk')",
+                      true
+                    ]
+                  },
+                  "actions": {
+                    "Increment_Risk": {
+                      "type": "IncrementVariable",
+                      "inputs": {
+                        "name": "RiskCount",
+                        "value": 1
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "runAfter": {
+                    "Next_Text": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "If_Unmanaged": {
+                  "type": "If",
+                  "expression": {
+                    "equals": [
+                      "@outputs('Calc')?['unmanaged']",
+                      true
+                    ]
+                  },
+                  "actions": {
+                    "Increment_Unmanaged": {
+                      "type": "IncrementVariable",
+                      "inputs": {
+                        "name": "UnmanagedCount",
+                        "value": 1
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "runAfter": {
+                    "If_At_Risk": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Product_Parts": {
+                  "type": "Query",
+                  "inputs": {
+                    "from": "@createArray(if(or(empty(items('Each_Environment')?['properties']?['lastActivity']?['environmentPartnerLastActivity']?['powerAutomateLastActivity']?['lastActivityTime']), startsWith(string(items('Each_Environment')?['properties']?['lastActivity']?['environmentPartnerLastActivity']?['powerAutomateLastActivity']?['lastActivityTime']),'0001')), '', concat('Automate ', formatDateTime(items('Each_Environment')?['properties']?['lastActivity']?['environmentPartnerLastActivity']?['powerAutomateLastActivity']?['lastActivityTime'],'d MMM yyyy'))), if(or(empty(items('Each_Environment')?['properties']?['lastActivity']?['environmentPartnerLastActivity']?['powerAppsLastActivity']?['lastActivityTime']), startsWith(string(items('Each_Environment')?['properties']?['lastActivity']?['environmentPartnerLastActivity']?['powerAppsLastActivity']?['lastActivityTime']),'0001')), '', concat('Apps ', formatDateTime(items('Each_Environment')?['properties']?['lastActivity']?['environmentPartnerLastActivity']?['powerAppsLastActivity']?['lastActivityTime'],'d MMM yyyy'))), if(or(empty(items('Each_Environment')?['properties']?['lastActivity']?['environmentPartnerLastActivity']?['powerVirtualAgentsLastActivity']?['lastActivityTime']), startsWith(string(items('Each_Environment')?['properties']?['lastActivity']?['environmentPartnerLastActivity']?['powerVirtualAgentsLastActivity']?['lastActivityTime']),'0001')), '', concat('Copilot Studio ', formatDateTime(items('Each_Environment')?['properties']?['lastActivity']?['environmentPartnerLastActivity']?['powerVirtualAgentsLastActivity']?['lastActivityTime'],'d MMM yyyy'))))",
+                    "where": "@not(empty(item()))"
+                  },
+                  "runAfter": {
+                    "If_Unmanaged": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Append_Row": {
+                  "type": "AppendToArrayVariable",
+                  "inputs": {
+                    "name": "Rows",
+                    "value": "@replace(replace(replace(replace(replace(replace(replace(replace(replace(outputs('Tpl_Row'), '{{ENV_ID}}', outputs('Cur')?['id']), '{{NAME}}', replace(replace(replace(string(outputs('Cur')?['n']),'&','&amp;'),'<','&lt;'),'>','&gt;')), '{{TYPE}}', string(outputs('Cur')?['t'])), '{{MANAGED}}', if(equals(outputs('Cur')?['m'],1),'managed','unmanaged')), '{{STATE}}', outputs('Cur')?['s']), '{{LAST_ACTIVITY}}', if(empty(outputs('Cur')?['la']), 'None recorded', formatDateTime(outputs('Cur')?['la'],'d MMM yyyy'))), '{{PRODUCT_ACTIVITY}}', if(empty(body('Product_Parts')), 'No product activity recorded', join(body('Product_Parts'), ' · '))), '{{NEXT}}', outputs('Next_Text')), '{{NOTE_COLOR}}', if(outputs('At_Risk'), '#b3261e', '#1a1a18'))"
+                  },
+                  "runAfter": {
+                    "Product_Parts": [
+                      "Succeeded"
+                    ]
+                  }
+                }
+              },
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              },
+              "runAfter": {
+                "If_Activity_Missing": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Current_IDs": {
+              "type": "Select",
+              "inputs": {
+                "from": "@variables('Envs')",
+                "select": "@item()?['name']"
+              },
+              "runAfter": {
+                "Each_Environment": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Missing": {
+              "type": "Query",
+              "inputs": {
+                "from": "@coalesce(variables('StateIn')?['env'], json('[]'))",
+                "where": "@not(contains(body('Current_IDs'), item()?['id']))"
+              },
+              "runAfter": {
+                "Current_IDs": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Each_Missing": {
+              "type": "Foreach",
+              "foreach": "@body('Missing')",
+              "actions": {
+                "Gone_Date": {
+                  "type": "Compose",
+                  "inputs": "@coalesce(items('Each_Missing')?['gone'], formatDateTime(variables('RunStart'),'yyyy-MM-dd'))"
+                },
+                "Recover_Until": {
+                  "type": "Compose",
+                  "inputs": "@formatDateTime(addDays(outputs('Gone_Date'), 28), 'd MMM yyyy')",
+                  "runAfter": {
+                    "Gone_Date": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "If_Within_Recovery": {
+                  "type": "If",
+                  "expression": {
+                    "less": [
+                      "@ticks(variables('RunStart'))",
+                      "@ticks(addDays(outputs('Gone_Date'), 28))"
+                    ]
+                  },
+                  "actions": {
+                    "Keep_Gone": {
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "StateParts",
+                        "value": "@string(setProperty(items('Each_Missing'), 'gone', outputs('Gone_Date')))"
+                      }
+                    },
+                    "If_Newly_Gone": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@empty(items('Each_Missing')?['gone'])",
+                          true
+                        ]
+                      },
+                      "actions": {
+                        "Alert_Gone": {
+                          "type": "AppendToArrayVariable",
+                          "inputs": {
+                            "name": "Alerts",
+                            "value": "@concat('<li><strong>', replace(string(items('Each_Missing')?['n']),'<','&lt;'), '</strong>: no longer listed (deleted?). An admin can recover it until ', outputs('Recover_Until'), '.</li>')"
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {
+                          "Info_Gone": {
+                            "type": "AppendToArrayVariable",
+                            "inputs": {
+                              "name": "Info",
+                              "value": "@concat('<li>', replace(string(items('Each_Missing')?['n']),'<','&lt;'), ': missing since ', formatDateTime(outputs('Gone_Date'),'d MMM yyyy'), ', recoverable until ', outputs('Recover_Until'), '.</li>')"
+                            }
+                          }
+                        }
+                      },
+                      "runAfter": {
+                        "Keep_Gone": [
+                          "Succeeded"
+                        ]
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "runAfter": {
+                    "Recover_Until": [
+                      "Succeeded"
+                    ]
+                  }
+                }
+              },
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              },
+              "runAfter": {
+                "Missing": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Status_Block": {
+              "type": "Compose",
+              "inputs": "@if(variables('FirstRun'), replace(outputs('Tpl_First'), '{{ITEMS}}', if(empty(variables('Info')), '', concat('<ul style=\"margin:6px 0 0 0;padding-left:18px;font-size:13px;\">', join(variables('Info'), ''), '</ul>'))), if(empty(variables('Alerts')), replace(outputs('Tpl_OK'), '{{ITEMS}}', if(empty(variables('Info')), '', concat('<ul style=\"margin:6px 0 0 0;padding-left:18px;font-size:13px;\">', join(variables('Info'), ''), '</ul>'))), replace(outputs('Tpl_Changes'), '{{ITEMS}}', concat(join(variables('Alerts'), ''), join(variables('Info'), '')))))",
+              "runAfter": {
+                "Each_Missing": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Email_Body": {
+              "type": "Compose",
+              "inputs": "@replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(outputs('Tpl_Shell'), '{{LOGO_URL}}', outputs('Config')?['logoUrl']), '{{TENANT}}', outputs('Config')?['tenantLabel']), '{{RUN_TIME}}', convertFromUtc(variables('RunStart'), outputs('Config')?['timeZone'], 'd MMM yyyy, HH:mm')), '{{ENV_COUNT}}', string(length(variables('Envs')))), '{{RISK_COUNT}}', string(variables('RiskCount'))), '{{CHANGE_COUNT}}', string(length(variables('Alerts')))), '{{STATUS_BLOCK}}', outputs('Status_Block')), '{{ROWS}}', join(variables('Rows'), '')), '{{CTA_BLOCK}}', if(and(outputs('Config')?['showGuideLink'], greater(variables('UnmanagedCount'), 0)), outputs('Tpl_CTA'), '')), '{{FLOW_NAME}}', outputs('Config')?['flowName'])",
+              "runAfter": {
+                "Status_Block": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Send_Report": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                  "connectionName": "shared_office365",
+                  "operationId": "SendEmailV2"
+                },
+                "parameters": {
+                  "emailMessage/To": "@outputs('Config')?['recipients']",
+                  "emailMessage/Subject": "@concat(if(outputs('Config')?['testMode'], '[TEST] ', ''), 'Developer environment monitor: ', if(variables('FirstRun'), 'baseline saved', if(empty(variables('Alerts')), 'no changes', concat(string(length(variables('Alerts'))), ' change(s)'))), ' (', string(length(variables('Envs'))), ' environments, ', string(variables('RiskCount')), ' at risk)')",
+                  "emailMessage/Body": "@outputs('Email_Body')",
+                  "emailMessage/Importance": "@if(empty(variables('Alerts')), 'Normal', 'High')"
+                }
+              },
+              "runAfter": {
+                "Email_Body": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "runAfter": {
+            "If_Test_Mode": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Write_State": {
+          "type": "Scope",
+          "actions": {
+            "New_State": {
+              "type": "Compose",
+              "inputs": "@concat('{\"schema\":\"devenv-monitor/1\",\"run\":\"', variables('RunStart'), '\",\"env\":[', join(variables('StateParts'), ','), ']}')"
+            },
+            "Get_State_Meta": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness",
+                  "connectionName": "shared_onedriveforbusiness",
+                  "operationId": "GetFileMetadataByPath"
+                },
+                "parameters": {
+                  "path": "@concat(outputs('Config')?['stateFolder'],'/',if(outputs('Config')?['testMode'], 'state-test.json', outputs('Config')?['stateFile']))"
+                }
+              },
+              "runAfter": {
+                "New_State": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Update_State": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness",
+                  "connectionName": "shared_onedriveforbusiness",
+                  "operationId": "UpdateFile"
+                },
+                "parameters": {
+                  "id": "@body('Get_State_Meta')?['Id']",
+                  "body": "@outputs('New_State')"
+                }
+              },
+              "runAfter": {
+                "Get_State_Meta": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Create_State": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_onedriveforbusiness",
+                  "connectionName": "shared_onedriveforbusiness",
+                  "operationId": "CreateFile"
+                },
+                "parameters": {
+                  "folderPath": "@outputs('Config')?['stateFolder']",
+                  "name": "@if(outputs('Config')?['testMode'], 'state-test.json', outputs('Config')?['stateFile'])",
+                  "body": "@outputs('New_State')"
+                }
+              },
+              "runAfter": {
+                "Get_State_Meta": [
+                  "Failed"
+                ]
+              }
+            }
+          },
+          "runAfter": {
+            "Main": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Check_State_Written": {
+          "type": "If",
+          "runAfter": {
+            "Write_State": [
+              "Succeeded",
+              "Failed",
+              "Skipped",
+              "TimedOut"
+            ]
+          },
+          "expression": {
+            "or": [
+              {
+                "equals": [
+                  "@actions('Update_State')?['status']",
+                  "Succeeded"
+                ]
+              },
+              {
+                "equals": [
+                  "@actions('Create_State')?['status']",
+                  "Succeeded"
+                ]
+              }
+            ]
+          },
+          "actions": {},
+          "else": {
+            "actions": {
+              "State_Failure_Mail": {
+                "type": "OpenApiConnection",
+                "inputs": {
+                  "host": {
+                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                    "connectionName": "shared_office365",
+                    "operationId": "SendEmailV2"
+                  },
+                  "parameters": {
+                    "emailMessage/To": "@outputs('Config')?['recipients']",
+                    "emailMessage/Subject": "Developer environment monitor: state file not saved",
+                    "emailMessage/Body": "@concat('<p>The report was sent, but the state file could not be written to OneDrive (', concat(outputs('Config')?['stateFolder'],'/',outputs('Config')?['stateFile']), '). The next run will report changes against the older state, or start a new baseline.</p><pre>', string(result('Write_State')), '</pre>')",
+                    "emailMessage/Importance": "High"
+                  }
+                }
+              },
+              "Terminate_State": {
+                "type": "Terminate",
+                "runAfter": {
+                  "State_Failure_Mail": [
+                    "Succeeded",
+                    "Failed"
+                  ]
+                },
+                "inputs": {
+                  "runStatus": "Failed",
+                  "runError": {
+                    "code": "StateNotSaved",
+                    "message": "State file not written"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "On_Failure": {
+          "type": "Scope",
+          "runAfter": {
+            "Main": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "actions": {
+            "Failure_Mail": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                  "connectionName": "shared_office365",
+                  "operationId": "SendEmailV2"
+                },
+                "parameters": {
+                  "emailMessage/To": "@outputs('Config')?['recipients']",
+                  "emailMessage/Subject": "Developer environment monitor FAILED",
+                  "emailMessage/Body": "@concat('<p>The developer environment monitor failed. Run ', workflow()?['run']?['name'], '.</p><pre>', string(result('Main')), '</pre>')",
+                  "emailMessage/Importance": "High"
+                }
+              }
+            },
+            "Terminate_Failed": {
+              "type": "Terminate",
+              "runAfter": {
+                "Failure_Mail": [
+                  "Succeeded",
+                  "Failed"
+                ]
+              },
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "MonitorFailed",
+                  "message": "Main scope failed"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

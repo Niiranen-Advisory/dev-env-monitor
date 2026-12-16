@@ -1,0 +1,13 @@
+<environmentvariabledefinition schemaname="na_DevEnvMonitor_Recipients">
+  <description default="Email addresses that receive the report, separated by semicolons.">
+    <label description="Email addresses that receive the report, separated by semicolons." languagecode="1033" />
+  </description>
+  <displayname default="Recipients">
+    <label description="Recipients" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>1</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

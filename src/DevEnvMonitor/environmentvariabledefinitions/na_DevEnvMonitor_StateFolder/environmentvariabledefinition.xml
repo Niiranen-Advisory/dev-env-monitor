@@ -1,0 +1,14 @@
+<environmentvariabledefinition schemaname="na_DevEnvMonitor_StateFolder">
+  <defaultvalue>/Apps/DevEnvMonitor</defaultvalue>
+  <description default="OneDrive folder of the flow owner where the flow keeps state.json between runs.">
+    <label description="OneDrive folder of the flow owner where the flow keeps state.json between runs." languagecode="1033" />
+  </description>
+  <displayname default="State folder">
+    <label description="State folder" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

@@ -1,0 +1,14 @@
+<environmentvariabledefinition schemaname="na_DevEnvMonitor_EnvironmentTypes">
+  <defaultvalue>Developer</defaultvalue>
+  <description default="Comma-separated environment types to include, for example Developer or Developer,Sandbox.">
+    <label description="Comma-separated environment types to include, for example Developer or Developer,Sandbox." languagecode="1033" />
+  </description>
+  <displayname default="Environment types">
+    <label description="Environment types" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

@@ -1,0 +1,14 @@
+<environmentvariabledefinition schemaname="na_DevEnvMonitor_ManagedWarnDays">
+  <defaultvalue>45</defaultvalue>
+  <description default="Days of inactivity after which a managed developer environment is shown as at risk (disabled at 60).">
+    <label description="Days of inactivity after which a managed developer environment is shown as at risk (disabled at 60)." languagecode="1033" />
+  </description>
+  <displayname default="Managed warning days">
+    <label description="Managed warning days" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

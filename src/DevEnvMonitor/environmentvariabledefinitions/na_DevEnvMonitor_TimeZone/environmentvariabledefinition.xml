@@ -1,0 +1,14 @@
+<environmentvariabledefinition schemaname="na_DevEnvMonitor_TimeZone">
+  <defaultvalue>UTC</defaultvalue>
+  <description default="Windows time zone ID for times shown in the report, for example W. Europe Standard Time or FLE Standard Time.">
+    <label description="Windows time zone ID for times shown in the report, for example W. Europe Standard Time or FLE Standard Time." languagecode="1033" />
+  </description>
+  <displayname default="Time zone">
+    <label description="Time zone" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

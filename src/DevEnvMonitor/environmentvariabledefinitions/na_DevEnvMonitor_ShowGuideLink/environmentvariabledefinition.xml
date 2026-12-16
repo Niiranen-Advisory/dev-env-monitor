@@ -1,0 +1,14 @@
+<environmentvariabledefinition schemaname="na_DevEnvMonitor_ShowGuideLink">
+  <defaultvalue>true</defaultvalue>
+  <description default="true or false: show the panel linking to the guide on unmanaged developer environments.">
+    <label description="true or false: show the panel linking to the guide on unmanaged developer environments." languagecode="1033" />
+  </description>
+  <displayname default="Show guide link">
+    <label description="Show guide link" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>
