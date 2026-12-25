@@ -497,7 +497,7 @@
           "actions": {
             "Simulated_State": {
               "type": "Compose",
-              "inputs": "@setProperty(setProperty(variables('StateIn'), 'run', addDays(variables('StateIn')?['run'], -30)), 'env', union(createArray(setProperty(setProperty(first(variables('StateIn')?['env']), 's', 'Disabled'), 'dx', sub(first(variables('StateIn')?['env'])?['dx'], 1))), skip(variables('StateIn')?['env'], 1), createArray(json('{\"id\":\"00000000-0000-0000-0000-000000000000\",\"n\":\"Simulated deleted environment\",\"t\":\"Developer\",\"m\":0,\"s\":\"Enabled\",\"r\":\"NotSpecified\",\"ns\":\"NotSpecified\",\"dx\":14,\"la\":\"2026-11-01\",\"gone\":null}'))))"
+              "inputs": "@setProperty(setProperty(variables('StateIn'), 'run', addDays(variables('StateIn')?['run'], -30)), 'env', union(createArray(setProperty(setProperty(setProperty(setProperty(first(variables('StateIn')?['env']), 's', 'Disabled'), 'dx', sub(first(variables('StateIn')?['env'])?['dx'], 1)), 'dp', ''), 'ex', '')), skip(variables('StateIn')?['env'], 1), createArray(json('{\"id\":\"00000000-0000-0000-0000-000000000000\",\"n\":\"Simulated deleted environment\",\"t\":\"Developer\",\"m\":0,\"s\":\"Enabled\",\"r\":\"NotSpecified\",\"ns\":\"NotSpecified\",\"dx\":14,\"dp\":\"UnmanagedDeveloper\",\"ex\":\"2027-01-19\",\"la\":\"2026-11-01\",\"gone\":null}'))))"
             },
             "Set_Simulated_State": {
               "type": "SetVariable",
@@ -751,6 +751,8 @@
                     "r": "@string(items('Each_Environment')?['properties']?['states']?['runtime']?['runtimeReasonCode'])",
                     "ns": "@string(items('Each_Environment')?['properties']?['notificationMetadata']?['state'])",
                     "dx": "@length(coalesce(items('Each_Environment')?['properties']?['lifecycleOperationsEnforcement']?['disallowedOperations'], json('[]')))",
+                    "dp": "@string(coalesce(items('Each_Environment')?['properties']?['deprecation']?['reason'], ''))",
+                    "ex": "@if(or(empty(items('Each_Environment')?['properties']?['deprecation']), empty(items('Each_Environment')?['properties']?['expirationTime'])), '', formatDateTime(items('Each_Environment')?['properties']?['expirationTime'], 'yyyy-MM-dd'))",
                     "la": "@if(empty(items('Each_Environment')?['properties']?['lastActivity']?['lastActivity']?['lastActivityTime']), '', formatDateTime(items('Each_Environment')?['properties']?['lastActivity']?['lastActivity']?['lastActivityTime'], 'yyyy-MM-dd'))",
                     "gone": null
                   },
@@ -771,7 +773,7 @@
                 },
                 "Changes": {
                   "type": "Compose",
-                  "inputs": "@if(variables('FirstRun'), '', if(equals(outputs('Prev'), null), 'new developer environment; ', concat(if(equals(string(outputs('Prev')?['s']), string(outputs('Cur')?['s'])), '', concat('state ', string(outputs('Prev')?['s']), ' → ', string(outputs('Cur')?['s']), '; ')), if(equals(string(outputs('Prev')?['r']), string(outputs('Cur')?['r'])), '', concat('reason ', string(outputs('Prev')?['r']), ' → ', string(outputs('Cur')?['r']), '; ')), if(equals(string(outputs('Prev')?['ns']), string(outputs('Cur')?['ns'])), '', concat('notification state ', string(outputs('Prev')?['ns']), ' → ', string(outputs('Cur')?['ns']), '; ')), if(equals(string(outputs('Prev')?['dx']), string(outputs('Cur')?['dx'])), '', concat('blocked operations ', string(outputs('Prev')?['dx']), ' → ', string(outputs('Cur')?['dx']), '; ')), if(equals(string(outputs('Prev')?['m']), string(outputs('Cur')?['m'])), '', concat('managed ', string(outputs('Prev')?['m']), ' → ', string(outputs('Cur')?['m']), '; ')), if(equals(string(outputs('Prev')?['t']), string(outputs('Cur')?['t'])), '', concat('type ', string(outputs('Prev')?['t']), ' → ', string(outputs('Cur')?['t']), '; ')), if(equals(length(body('New_Ops')), 0), '', concat('lifecycle operation: ', join(body('New_Op_Names'), ', '), '; ')))))",
+                  "inputs": "@if(variables('FirstRun'), '', if(equals(outputs('Prev'), null), 'new developer environment; ', concat(if(equals(string(outputs('Prev')?['s']), string(outputs('Cur')?['s'])), '', concat('state ', string(outputs('Prev')?['s']), ' → ', string(outputs('Cur')?['s']), '; ')), if(equals(string(outputs('Prev')?['r']), string(outputs('Cur')?['r'])), '', concat('reason ', string(outputs('Prev')?['r']), ' → ', string(outputs('Cur')?['r']), '; ')), if(equals(string(outputs('Prev')?['ns']), string(outputs('Cur')?['ns'])), '', concat('notification state ', string(outputs('Prev')?['ns']), ' → ', string(outputs('Cur')?['ns']), '; ')), if(equals(string(coalesce(outputs('Prev')?['dp'], '')), outputs('Cur')?['dp']), '', if(empty(outputs('Cur')?['dp']), 'no longer marked for deprecation; ', concat('suspended (deprecation: ', outputs('Cur')?['dp'], if(empty(outputs('Cur')?['ex']), '', concat(', deletion on ', formatDateTime(outputs('Cur')?['ex'], 'd MMM yyyy'))), '); '))), if(or(empty(outputs('Cur')?['ex']), empty(string(coalesce(outputs('Prev')?['ex'], ''))), equals(string(outputs('Prev')?['ex']), outputs('Cur')?['ex'])), '', concat('deletion date ', string(outputs('Prev')?['ex']), ' → ', outputs('Cur')?['ex'], '; ')), if(equals(string(outputs('Prev')?['dx']), string(outputs('Cur')?['dx'])), '', concat('blocked operations ', string(outputs('Prev')?['dx']), ' → ', string(outputs('Cur')?['dx']), '; ')), if(equals(string(outputs('Prev')?['m']), string(outputs('Cur')?['m'])), '', concat('managed ', string(outputs('Prev')?['m']), ' → ', string(outputs('Cur')?['m']), '; ')), if(equals(string(outputs('Prev')?['t']), string(outputs('Cur')?['t'])), '', concat('type ', string(outputs('Prev')?['t']), ' → ', string(outputs('Cur')?['t']), '; ')), if(equals(length(body('New_Ops')), 0), '', concat('lifecycle operation: ', join(body('New_Op_Names'), ', '), '; ')))))",
                   "runAfter": {
                     "Prev": [
                       "Succeeded"
@@ -824,6 +826,8 @@
                     "developer": "@equals(outputs('Cur')?['t'], 'Developer')",
                     "unmanaged": "@and(equals(outputs('Cur')?['t'], 'Developer'), equals(outputs('Cur')?['m'], 0))",
                     "enabled": "@equals(outputs('Cur')?['s'], 'Enabled')",
+                    "suspended": "@not(empty(outputs('Cur')?['dp']))",
+                    "daysToOwnDeletion": "@if(empty(outputs('Cur')?['ex']), -1, div(sub(ticks(outputs('Cur')?['ex']), ticks(variables('RunStart'))), 864000000000))",
                     "daysToDeletion": "@div(sub(ticks(outputs('Config')?['deletionDate']), ticks(variables('RunStart'))), 864000000000)",
                     "daysInactive": "@if(empty(outputs('Cur')?['la']), -1, div(sub(ticks(variables('RunStart')), ticks(outputs('Cur')?['la'])), 864000000000))"
                   },
@@ -835,7 +839,7 @@
                 },
                 "At_Risk": {
                   "type": "Compose",
-                  "inputs": "@or(not(outputs('Calc')?['enabled']), outputs('Calc')?['unmanaged'], and(outputs('Calc')?['developer'], greaterOrEquals(outputs('Calc')?['daysInactive'], outputs('Config')?['managedWarnDays'])))",
+                  "inputs": "@or(not(outputs('Calc')?['enabled']), outputs('Calc')?['suspended'], outputs('Calc')?['unmanaged'], and(outputs('Calc')?['developer'], greaterOrEquals(outputs('Calc')?['daysInactive'], outputs('Config')?['managedWarnDays'])))",
                   "runAfter": {
                     "Calc": [
                       "Succeeded"
@@ -844,7 +848,7 @@
                 },
                 "Next_Text": {
                   "type": "Compose",
-                  "inputs": "@if(not(outputs('Calc')?['enabled']), concat('State: ', outputs('Cur')?['s'], if(equals(outputs('Cur')?['r'],'NotSpecified'), '', concat(' (', outputs('Cur')?['r'], ')'))), if(outputs('Calc')?['unmanaged'], if(greater(outputs('Calc')?['daysToDeletion'], 0), concat('Deleted from ', formatDateTime(outputs('Config')?['deletionDate'],'d MMM yyyy'), ' · ', string(outputs('Calc')?['daysToDeletion']), ' days'), 'Deletion phase has started'), if(not(outputs('Calc')?['developer']), '-', if(greaterOrEquals(outputs('Calc')?['daysInactive'], outputs('Config')?['managedWarnDays']), concat('Inactive ', string(outputs('Calc')?['daysInactive']), ' days · disabled at 60'), 'Kept while active (60-day rule)'))))",
+                  "inputs": "@if(not(outputs('Calc')?['enabled']), concat('State: ', outputs('Cur')?['s'], if(equals(outputs('Cur')?['r'],'NotSpecified'), '', concat(' (', outputs('Cur')?['r'], ')'))), if(outputs('Calc')?['suspended'], if(empty(outputs('Cur')?['ex']), 'Suspended · deletion date not given', concat('Suspended · deleted on ', formatDateTime(outputs('Cur')?['ex'],'d MMM yyyy'), ' · ', string(max(outputs('Calc')?['daysToOwnDeletion'], 0)), ' days')), if(outputs('Calc')?['unmanaged'], if(greater(outputs('Calc')?['daysToDeletion'], 0), concat('Deleted from ', formatDateTime(outputs('Config')?['deletionDate'],'d MMM yyyy'), ' · ', string(outputs('Calc')?['daysToDeletion']), ' days'), 'Deletion phase has started'), if(not(outputs('Calc')?['developer']), '-', if(greaterOrEquals(outputs('Calc')?['daysInactive'], outputs('Config')?['managedWarnDays']), concat('Inactive ', string(outputs('Calc')?['daysInactive']), ' days · disabled at 60'), 'Kept while active (60-day rule)')))))",
                   "runAfter": {
                     "At_Risk": [
                       "Succeeded"
@@ -919,7 +923,7 @@
                   "type": "AppendToArrayVariable",
                   "inputs": {
                     "name": "Rows",
-                    "value": "@replace(replace(replace(replace(replace(replace(replace(replace(replace(outputs('Tpl_Row'), '{{ENV_ID}}', outputs('Cur')?['id']), '{{NAME}}', replace(replace(replace(string(outputs('Cur')?['n']),'&','&amp;'),'<','&lt;'),'>','&gt;')), '{{TYPE}}', string(outputs('Cur')?['t'])), '{{MANAGED}}', if(equals(outputs('Cur')?['m'],1),'managed','unmanaged')), '{{STATE}}', outputs('Cur')?['s']), '{{LAST_ACTIVITY}}', if(empty(outputs('Cur')?['la']), 'None recorded', formatDateTime(outputs('Cur')?['la'],'d MMM yyyy'))), '{{PRODUCT_ACTIVITY}}', if(empty(body('Product_Parts')), 'No product activity recorded', join(body('Product_Parts'), ' · '))), '{{NEXT}}', outputs('Next_Text')), '{{NOTE_COLOR}}', if(outputs('At_Risk'), '#b3261e', '#1a1a18'))"
+                    "value": "@replace(replace(replace(replace(replace(replace(replace(replace(replace(outputs('Tpl_Row'), '{{ENV_ID}}', outputs('Cur')?['id']), '{{NAME}}', replace(replace(replace(string(outputs('Cur')?['n']),'&','&amp;'),'<','&lt;'),'>','&gt;')), '{{TYPE}}', string(outputs('Cur')?['t'])), '{{MANAGED}}', if(equals(outputs('Cur')?['m'],1),'managed','unmanaged')), '{{STATE}}', if(and(equals(outputs('Cur')?['s'], 'Enabled'), not(empty(outputs('Cur')?['dp']))), 'Suspended', outputs('Cur')?['s'])), '{{LAST_ACTIVITY}}', if(empty(outputs('Cur')?['la']), 'None recorded', formatDateTime(outputs('Cur')?['la'],'d MMM yyyy'))), '{{PRODUCT_ACTIVITY}}', if(empty(body('Product_Parts')), 'No product activity recorded', join(body('Product_Parts'), ' · '))), '{{NEXT}}', outputs('Next_Text')), '{{NOTE_COLOR}}', if(outputs('At_Risk'), '#b3261e', '#1a1a18'))"
                   },
                   "runAfter": {
                     "Product_Parts": [

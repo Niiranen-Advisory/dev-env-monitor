@@ -8,7 +8,7 @@
     <Descriptions>
       <Description description="Daily email on Power Platform developer environments: state, last activity, lifecycle operations and changes since the last run. Source: github.com/Niiranen-Advisory/dev-env-monitor" languagecode="1033" />
     </Descriptions>
-    <Version>0.1.1.0</Version>
+    <Version>0.1.2.0</Version>
     <Managed>0</Managed>
     <Publisher>
       <UniqueName>niiranenadvisory</UniqueName>

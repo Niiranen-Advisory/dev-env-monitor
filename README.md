@@ -13,8 +13,8 @@ It was built for the [deprecation of unmanaged developer environments](https://d
 ## What you get
 
 - One email a day (06:00 UTC by default) to the recipients you choose.
-- For each developer environment: managed or unmanaged, state, overall last activity, last Power Automate, Power Apps and Copilot Studio activity, and what happens next under Microsoft's rules.
-- A list of changes since the last run: state, reason or notification changes, blocked operations, new lifecycle operations, new environments, and environments that disappeared, with the date until which an admin can still recover them.
+- For each developer environment: managed or unmanaged, state (including **Suspended**, as the admin center shows it, with the environment's own deletion date), overall last activity, last Power Automate, Power Apps and Copilot Studio activity, and what happens next under Microsoft's rules.
+- A list of changes since the last run, including an environment becoming suspended: state, reason or notification changes, blocked operations, new lifecycle operations, new environments, and environments that disappeared, with the date until which an admin can still recover them.
 - A link to each environment's page in the Power Platform admin center.
 
 ## Requirements

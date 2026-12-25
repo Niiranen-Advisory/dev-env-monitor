@@ -156,14 +156,14 @@ def build():
 
     # --- test mode: simulate changes against the previous state ------------------
     fake = ('{"id":"00000000-0000-0000-0000-000000000000","n":"Simulated deleted environment","t":"Developer",'
-            '"m":0,"s":"Enabled","r":"NotSpecified","ns":"NotSpecified","dx":14,"la":"2026-11-01","gone":null}')
+            '"m":0,"s":"Enabled","r":"NotSpecified","ns":"NotSpecified","dx":14,"dp":"UnmanagedDeveloper","ex":"2027-01-19","la":"2026-11-01","gone":null}')
     env0 = "first(variables('StateIn')?['env'])"
     A["If_Test_Mode"] = {"type": "If", "runAfter": ra("Read_Previous_State", status=("Succeeded", "Failed", "Skipped", "TimedOut")),
         "expression": {"and": [{"equals": [f"@{cfg}?['testMode']", True]}, {"equals": ["@variables('FirstRun')", False]}]},
         "actions": chain({
             "Simulated_State": {"type": "Compose", "inputs": (
                 "@setProperty(setProperty(variables('StateIn'), 'run', addDays(variables('StateIn')?['run'], -30)), 'env', "
-                f"union(createArray(setProperty(setProperty({env0}, 's', 'Disabled'), 'dx', sub({env0}?['dx'], 1))), "
+                f"union(createArray(setProperty(setProperty(setProperty(setProperty({env0}, 's', 'Disabled'), 'dx', sub({env0}?['dx'], 1)), 'dp', ''), 'ex', '')), "
                 f"skip(variables('StateIn')?['env'], 1), createArray(json('{fake}'))))")},
             "Set_Simulated_State": {"type": "SetVariable", "inputs": {"name": "StateIn", "value": "@outputs('Simulated_State')"}},
         }), "else": {"actions": {}}}
@@ -221,6 +221,8 @@ def build():
         "r": f"@string({p}?['states']?['runtime']?['runtimeReasonCode'])",
         "ns": f"@string({p}?['notificationMetadata']?['state'])",
         "dx": f"@length(coalesce({p}?['lifecycleOperationsEnforcement']?['disallowedOperations'], json('[]')))",
+        "dp": f"@string(coalesce({p}?['deprecation']?['reason'], ''))",
+        "ex": f"@if(or(empty({p}?['deprecation']), empty({p}?['expirationTime'])), '', formatDateTime({p}?['expirationTime'], 'yyyy-MM-dd'))",
         "la": f"@if(empty({lat}), '', formatDateTime({lat}, 'yyyy-MM-dd'))",
         "gone": None}}
     L["Prev"] = {"type": "Compose", "inputs": "@first(body('Prev_Match'))"}
@@ -232,6 +234,8 @@ def build():
     L["Changes"] = {"type": "Compose", "inputs": (
         "@if(variables('FirstRun'), '', if(equals(" + prv + ", null), 'new developer environment; ', concat("
         + diff("s", "state") + ", " + diff("r", "reason") + ", " + diff("ns", "notification state") + ", "
+        + "if(equals(string(coalesce(" + prv + "?['dp'], '')), " + cur + "?['dp']), '', if(empty(" + cur + "?['dp']), 'no longer marked for deprecation; ', concat('suspended (deprecation: ', " + cur + "?['dp'], if(empty(" + cur + "?['ex']), '', concat(', deletion on ', formatDateTime(" + cur + "?['ex'], 'd MMM yyyy'))), '); '))), "
+        + "if(or(empty(" + cur + "?['ex']), empty(string(coalesce(" + prv + "?['ex'], ''))), equals(string(" + prv + "?['ex']), " + cur + "?['ex'])), '', concat('deletion date ', string(" + prv + "?['ex']), ' → ', " + cur + "?['ex'], '; ')), "
         + diff("dx", "blocked operations") + ", " + diff("m", "managed") + ", " + diff("t", "type") + ", "
         "if(equals(length(body('New_Ops')), 0), '', concat('lifecycle operation: ', join(body('New_Op_Names'), ', '), '; '))"
         ")))")}
@@ -246,15 +250,18 @@ def build():
         "developer": f"@equals({cur}?['t'], 'Developer')",
         "unmanaged": f"@and(equals({cur}?['t'], 'Developer'), equals({cur}?['m'], 0))",
         "enabled": f"@equals({cur}?['s'], 'Enabled')",
+        "suspended": f"@not(empty({cur}?['dp']))",
+        "daysToOwnDeletion": f"@if(empty({cur}?['ex']), -1, div(sub(ticks({cur}?['ex']), ticks(variables('RunStart'))), {DAY}))",
         "daysToDeletion": f"@div(sub(ticks({cfg}?['deletionDate']), ticks(variables('RunStart'))), {DAY})",
         "daysInactive": f"@if(empty({cur}?['la']), -1, div(sub(ticks(variables('RunStart')), ticks({cur}?['la'])), {DAY}))"}}
     c = "outputs('Calc')"
     L["At_Risk"] = {"type": "Compose", "inputs":
-        f"@or(not({c}?['enabled']), {c}?['unmanaged'], and({c}?['developer'], greaterOrEquals({c}?['daysInactive'], {cfg}?['managedWarnDays'])))"}
+        f"@or(not({c}?['enabled']), {c}?['suspended'], {c}?['unmanaged'], and({c}?['developer'], greaterOrEquals({c}?['daysInactive'], {cfg}?['managedWarnDays'])))"}
     L["Next_Text"] = {"type": "Compose", "inputs": (
         f"@if(not({c}?['enabled']), concat('State: ', {cur}?['s'], if(equals({cur}?['r'],'NotSpecified'), '', concat(' (', {cur}?['r'], ')'))), "
+        f"if({c}?['suspended'], if(empty({cur}?['ex']), 'Suspended · deletion date not given', concat('Suspended · deleted on ', formatDateTime({cur}?['ex'],'d MMM yyyy'), ' · ', string(max({c}?['daysToOwnDeletion'], 0)), ' days')), "
         f"if({c}?['unmanaged'], if(greater({c}?['daysToDeletion'], 0), concat('Deleted from ', formatDateTime({cfg}?['deletionDate'],'d MMM yyyy'), ' · ', string({c}?['daysToDeletion']), ' days'), 'Deletion phase has started'), "
-        f"if(not({c}?['developer']), '-', if(greaterOrEquals({c}?['daysInactive'], {cfg}?['managedWarnDays']), concat('Inactive ', string({c}?['daysInactive']), ' days · disabled at 60'), 'Kept while active (60-day rule)'))))")}
+        f"if(not({c}?['developer']), '-', if(greaterOrEquals({c}?['daysInactive'], {cfg}?['managedWarnDays']), concat('Inactive ', string({c}?['daysInactive']), ' days · disabled at 60'), 'Kept while active (60-day rule)')))))")}
     L["If_At_Risk"] = {"type": "If", "expression": {"equals": ["@outputs('At_Risk')", True]},
         "actions": {"Increment_Risk": {"type": "IncrementVariable", "inputs": {"name": "RiskCount", "value": 1}}},
         "else": {"actions": {}}}
@@ -275,7 +282,7 @@ def build():
         ("NAME", esc(cur + "?['n']")),
         ("TYPE", f"string({cur}?['t'])"),
         ("MANAGED", f"if(equals({cur}?['m'],1),'managed','unmanaged')"),
-        ("STATE", f"{cur}?['s']"),
+        ("STATE", f"if(and(equals({cur}?['s'], 'Enabled'), not(empty({cur}?['dp']))), 'Suspended', {cur}?['s'])"),
         ("LAST_ACTIVITY", f"if(empty({cur}?['la']), 'None recorded', formatDateTime({cur}?['la'],'d MMM yyyy'))"),
         ("PRODUCT_ACTIVITY", "if(empty(body('Product_Parts')), 'No product activity recorded', join(body('Product_Parts'), ' · '))"),
         ("NEXT", "outputs('Next_Text')"),
